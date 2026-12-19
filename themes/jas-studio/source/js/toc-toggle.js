@@ -1,38 +1,46 @@
-(function () {
-  function initTocToggle() {
-    var toc = document.getElementById('toc');
-    if (!toc) return;
-    var toggle = toc.querySelector('.toc-toggle');
-    var body = toc.querySelector('.toc-body');
-    if (!toggle || !body) return;
+(() => {
+  const outline = document.querySelector('.reading-outline');
+  if (!outline) return;
 
-    // Start collapsed on article pages to keep the reading column clean.
-    toc.classList.add('is-collapsed');
+  const narrow = matchMedia('(max-width: 1000px)');
+  const adapt = () => { outline.open = !narrow.matches; };
+  adapt();
+  narrow.addEventListener('change', adapt);
 
-    toggle.addEventListener('click', function () {
-      var collapsed = toc.classList.toggle('is-collapsed');
-      toggle.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
-    });
+  const nav = outline.querySelector('nav');
+  const sections = Array.from(nav.querySelectorAll('a'), link => ({
+    link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))
+  })).filter(item => item.heading);
+  nav.addEventListener('click', event => {
+    if (narrow.matches && event.target.closest('a')) outline.open = false;
+  });
+
+  let current;
+  let pending = false;
+  function update() {
+    pending = false;
+    if (!outline.open) return;
+    let active = sections[0];
+    for (const item of sections) {
+      if (item.heading.getBoundingClientRect().top > 100) break;
+      active = item;
+    }
+    if (active === current) return;
+    if (current) current.link.removeAttribute('aria-current');
+    current = active;
+    current.link.setAttribute('aria-current', 'location');
+    const bounds = nav.getBoundingClientRect();
+    const rect = current.link.getBoundingClientRect();
+    if (rect.top < bounds.top || rect.bottom > bounds.bottom) {
+      nav.scrollTop += rect.top - bounds.top - bounds.height / 3;
+    }
   }
-
-  function initHeaderShadow() {
-    var header = document.getElementById('header');
-    if (!header) return;
-    var update = function () {
-      header.classList.toggle('is-scrolled', window.scrollY > 8);
-    };
-    update();
-    window.addEventListener('scroll', update, { passive: true });
+  function schedule() {
+    if (!pending) requestAnimationFrame(update);
+    pending = true;
   }
-
-  function init() {
-    initTocToggle();
-    initHeaderShadow();
-  }
-
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', init);
-  } else {
-    init();
-  }
+  outline.addEventListener('toggle', schedule);
+  window.addEventListener('scroll', schedule, {passive: true});
+  window.addEventListener('resize', schedule);
+  update();
 })();

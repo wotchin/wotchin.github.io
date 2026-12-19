@@ -30,4 +30,4 @@
         return b.count - a.count || a.name.localeCompare(b.name);
       }).slice(0, 100);
     each tag in tags
-      a(href=url_for(currentLang === 'zh' ? 'zh/tags/' + tag.slug + '/' : tag.path), style='font-size: 15px;', title=tag.name)= tag.name
+      a(href=url_for(currentLang === 'zh' ? 'zh/tags/' + tag.slug + '/' : tag.path), title=tag.name)= tag.name.replace(/-/g, ' ')

@@ -70,14 +70,11 @@ html(lang=currentLang === 'zh' ? 'zh-CN' : 'en')
             a(class=currentLang === 'zh' ? 'active' : '', href=url_for(languageSwitchPath('zh'))) 中文
 
     #layout.pure-g
-      .pure-u-1.pure-u-md-3-4: .content_container
+      .pure-u-1(class=is_post() ? 'reading-page' : 'pure-u-md-3-4'): .content_container
         block content
-      if theme.widgets_on_small_screens
-        .pure-u-1.pure-u-md-1-4: #sidebar
-          each item in theme.widgets
-            != partial('_widget/' + item + '.pug', null, {cache: false})
-      else
-        .pure-u-1-4.hidden_mid_and_down: #sidebar
+      unless is_post()
+        - const widgetColumn = theme.widgets_on_small_screens ? 'pure-u-1 pure-u-md-1-4' : 'pure-u-1-4 hidden_mid_and_down'
+        div(class=widgetColumn): #sidebar
           each item in theme.widgets
             != partial('_widget/' + item + '.pug', null, {cache: false})
       .pure-u-1.pure-u-md-3-4

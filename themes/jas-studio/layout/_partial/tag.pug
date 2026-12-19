@@ -1,7 +1,6 @@
-if page.tags
-  -
-    var currentLang = page.lang && String(page.lang).indexOf('zh') === 0 ? 'zh' : 'en';
-    var tags = page.tags && page.tags.toArray ? page.tags.toArray() : [];
+- const postTags = page.tags && page.tags.toArray ? page.tags.toArray() : (page.tags || [])
+if postTags.length
   .tags
-    each tag in tags
-      a.article-tag(href=url_for(currentLang === 'zh' ? 'zh/tags/' + (tag.slug || tag.name) + '/' : tag.path), title=tag.name)= tag.name
+    span= currentLang === 'zh' ? '相关主题' : 'Topics'
+    each tag in postTags
+      a.article-tag(href=url_for(currentLang === 'zh' ? 'zh/tags/' + (tag.slug || tag.name) + '/' : tag.path), title=tag.name)= tag.name.replace(/-/g, ' ')
