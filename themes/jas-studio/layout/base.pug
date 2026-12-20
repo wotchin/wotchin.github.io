@@ -40,7 +40,7 @@ if config.feed
 doctype html
 html(lang=currentLang === 'zh' ? 'zh-CN' : 'en')
   include _partial/head.pug
-  body: .body_container
+  body: .body_container(class=is_post() ? 'article-shell' : '')
     #header
       .header-inner
         .site-name

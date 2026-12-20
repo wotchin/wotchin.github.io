@@ -5,7 +5,7 @@ category: Chinese
 date: 2026-08-07
 updated: 2026-08-07
 mathjax2: true
-lang: cn
+lang: zh-CN
 tags:
   - ai-agent
   - rag
@@ -30,30 +30,11 @@ Weft 是一个面向**可溯源研究（traceable research）**的 Chrome MV3 �
 
 ---
 
-## 目录
-
-1. [设计目标与原则](#1-设计目标与原则)
-2. [整体架构](#2-整体架构)
-3. [存储模型与并发控制](#3-存储模型与并发控制)
-4. [大模型客户端抽象：多供应商、推理预算与流式纠错](#4-大模型客户端抽象多供应商推理预算与流式纠错)
-5. [检索子系统：BM25 + 兜底，向量索引的"已就位未启用"](#5-检索子系统bm25--兜底向量索引的已就位未启用)
-6. [引用契约（Citations CONTRACT）](#6-引用契约citations-contract)
-7. [Smart Read：源校验抽取与防幻觉保证](#7-smart-read源校验抽取与防幻觉保证)
-8. [Deep Search：人在回路（Human-in-the-Loop）的证据补全](#8-deep-search人在loophuman-in-the-loop的证据补全)
-9. [页面抽取与质量门禁](#9-页面抽取与质量门禁)
-10. [图表沙箱：Mermaid 的严格安全级别](#10-图表沙箱mermaid-的严格安全级别)
-11. [Markdown 渲染管线与净化策略](#11-markdown-渲染管线与净化策略)
-12. [威胁模型与防御清单](#12-威胁模型与防御清单)
-13. [已实现 vs. 预留：能力现状](#13-已实现-vs-预留能力现状)
-14. [可扩展性与路线](#14-可扩展性与路线)
-
----
-
 ## 1. 设计目标与原则
 
 Weft 并不试图去复刻一个"通用 AI 助手"，而是把研究工作里最容易失控的环节——**证据采集**与**证据综合**——拆出来，做一条工程上可验证的链条。整个产品围绕五条原则：
 
-1. **Traceable by design（设计即溯源）。** 一条 AI 生成的句子若不能回溯到具体的、被用户主动保存的片段，就不应该出现在回答里。这条原则被编码进 [Citations.CONTRACT](#6-引用契约citations-contract) 与 [Smart Read 校验](#7-smart-read源校验抽取与防幻觉保证) 两道程序化的关卡里。
+1. **Traceable by design（设计即溯源）。** 一条 AI 生成的句子若不能回溯到具体的、被用户主动保存的片段，就不应该出现在回答里。这条原则被编码进 [Citations.CONTRACT](#6-引用契约（Citations-CONTRACT）) 与 [Smart Read 校验](#7-Smart-Read：源校验抽取与防幻觉保证) 两道程序化的关卡里。
 2. **Session 是研究边界。** 用户保存的内容构成回答边界。**当前标签页永远不被静默地当作研究主题**——这是与"右键问 AI"型插件最大的工程区别。
 3. **BYOK 与端侧 AI 并存。** 用户自带 OpenAI / Anthropic / Gemini / DeepSeek / Kimi / Qwen / Ollama / 自定义 OpenAI 兼容端点，或用 Chrome 138+ 的内置 Prompt API，**所有钥匙与数据都不经过 Weft 服务器**。
 4. **人在回路（Human-in-the-Loop）。** 引入额外证据（Deep Search）必须经过用户审阅与编辑；外部证据**补充而永不取代**已存的 Session。
@@ -93,7 +74,7 @@ Weft 并不试图去复刻一个"通用 AI 助手"，而是把研究工作里最
 ### 2.2 进程拓扑
 
 ```mermaid
-flowchart LR
+flowchart TB
   subgraph BG["background.js (Service Worker)"]
     CM[Context Menus]
     BG_Smart[PendingSmartRead Queue]
@@ -103,6 +84,7 @@ flowchart LR
   subgraph CONTENT["content-assist.js (任意页面)"]
     Toolbar[Selection Toolbar]
     Highlight[Highlighter]
+    Page[页面 DOM]
   end
 
   subgraph WB["chat.html (Side Panel / Window)"]
@@ -131,7 +113,7 @@ flowchart LR
   DS --> LLM
   Workbench --> MermaidSandbox
   CS --> Prop -->|invalidate| RAG
-  Highlight -->|scripting.executeScript| CONTENT
+  Highlight -->|scripting.executeScript| Page
 ```
 
 ### 2.3 消息总线
