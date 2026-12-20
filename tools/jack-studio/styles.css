@@ -1,0 +1,10 @@
+.jack-modal { width: min(1000px, 94vw); }
+.jack-modal .modal-content { user-select: text; }
+.jack-modal input { width: 100%; margin-bottom: 12px; }
+.jack-modal pre, .jack-grid { white-space: pre-wrap; overflow-wrap: anywhere; font: inherit; line-height: 1.7; }
+.jack-modal pre { max-height: 55vh; overflow: auto; }
+.jack-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 16px; font-size: .93em; }
+.jack-grid > div { padding: 12px; overflow: auto; max-height: 55vh; background: var(--background-secondary); border-radius: 8px; }
+.jack-old { background: rgba(220,89,65,.14); }
+.jack-new { background: rgba(28,170,111,.15); }
+.jack-buttons { display:flex; gap: 10px; justify-content: flex-end; margin-top: 18px; }
