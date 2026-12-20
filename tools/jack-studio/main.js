@@ -26,8 +26,47 @@ function split(text){
 const format = (meta,body) => '---\n'+stringifyYaml(meta).trimEnd()+'\n---\n\n'+body.trim()+'\n';
 function context(file){
   const m = file?.path.match(/^40-Writing\/Drafts\/([^/]+)\/article(-en)?\.md$/);
-  if(!m || !slugOK(m[1])) return null;
-  return {dir:root+'/'+m[1],slug:m[1],en:!!m[2]};
+  if(m && slugOK(m[1]))return {dir:root+'/'+m[1],slug:m[1],en:!!m[2]};
+  const p=file?.path;
+  if(!p || !/\.md$/i.test(p) || /^(?:40-Writing|_jack-studio)\/Backups\//.test(p))return null;
+  const post=/^((?:source\/)?_posts)\/([^/]+)\.md$/.exec(p);
+  if(post)return {published:true,dir:post[1],slug:post[2],en:/-en$/.test(post[2])};
+  return {note:true,dir:path.posix.dirname(p),slug:path.posix.basename(p,'.md'),en:/-en\.md$/i.test(p)};
+}
+const backupDir=file=>{
+  const ctx=context(file);
+  const folder=ctx.dir==='_posts'?'_jack-studio':'40-Writing';
+  return folder+'/Backups/'+(ctx.published||ctx.note?'local-'+hash(file.path).slice(0,20):ctx.slug);
+};
+function documentFor(text,ctx){
+  if(!ctx.note || /^---\r?\n/.test(text))return split(text);
+  return {meta:{title:ctx.slug},head:'',body:text};
+}
+function protectedRefs(body){
+  const result=[];
+  prose(body,s=>{
+    for(const m of s.matchAll(/\{%[\s\S]*?%\}|!\[\[.*?\]\]|!\[[^\]]*\](?:\(([^)]*)\)|\[[^\]]*\])|<img\b[^>]*>/gi))result.push(m[1]||m[0]);
+    return s;
+  });
+  return result;
+}
+function postURL(doc,slug){
+  const date=String(doc.meta.date).slice(0,10);
+  check(/^\d{4}-\d{2}-\d{2}$/.test(date) && /^[a-zA-Z0-9][\w.-]*$/.test(slug) && !doc.meta.permalink,'仅支持站点默认日期路径和英文文件名');
+  return '/'+date.replaceAll('-','/')+'/'+slug+'/';
+}
+function translated(ctx,doc,title,body,en){
+  if(ctx.note)return '# '+title+'\n\n'+body+'\n';
+  const url=postURL(doc,ctx.slug);
+  const prior=en===null?null:split(en);
+  if(prior)check(prior.meta.lang==='en','目标英文文件不属于英文稿');
+  const meta=prior?{...prior.meta}:{category:'English',lang:'en',tags:doc.meta.tags||[]};
+  Object.assign(meta,{title,date:String(doc.meta.date).slice(0,10),updated:today(),translation_url:url});
+  if(doc.meta.mathjax2)meta.mathjax2=true;
+  const english=prose(body,s=>s.replace(/\{%\s*asset_img\s+([\w.-]+)(?:\s+"([^"]*)")?\s*%\}/g,
+    (_,name,alt)=>'!['+(alt||name)+']('+url+name+')'));
+  check(!english.includes('{% asset_img'),'存在无法安全转换的图片标签');
+  return format(meta,'').replace(/^(date|updated): ['"](\d{4}-\d{2}-\d{2})['"]$/gm,'$1: $2')+english+'\n';
 }
 function nameFor(slug,type){
   check(slugOK(slug) && Object.hasOwn(imgTypes,type),'仅支持 PNG、JPEG、WebP 和 GIF');
@@ -61,8 +100,8 @@ function refs(body){
   images(body,(name,alt,url)=>{list.push(url);return '';});
   return list;
 }
-function validateChange(before,after){
-  check(after.trim() && JSON.stringify(refs(before))===JSON.stringify(refs(after)),'模型更改了图片数量、顺序或路径，已停止');
+function validateChange(before,after,extract=refs){
+  check(after.trim() && JSON.stringify(extract(before))===JSON.stringify(extract(after)),'模型更改了图片数量、顺序或路径，已停止');
   const blocks=s=>s.match(/^ {0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?^ {0,3}\1\s*$/gm)?.map(x=>x.trim())||[];
   check(JSON.stringify(blocks(before))===JSON.stringify(blocks(after)),'模型改动了代码块或 Mermaid，请手动检查');
 }
@@ -97,8 +136,8 @@ function buildArticle(slug,zh,en){
   }
   return {slug,posts,files:[...files]};
 }
-async function readAsset(base,file){
-  const p=join(base,'assets',file);
+async function readAsset(base,file,folder='assets'){
+  const p=join(base,folder,file);
   check(await fs.realpath(p)===p && (await fs.stat(p)).isFile(),'拒绝链接或越界图片 '+file);
   const data=await fs.readFile(p);
   const kind=file.split('.').pop().toLowerCase();
@@ -110,6 +149,35 @@ async function run(cwd,cmd,args){
   try{return (await exec(cmd,args,{cwd,windowsHide:true,timeout:180000,maxBuffer:8e6,env:{...process.env,GIT_TERMINAL_PROMPT:'0',GH_PROMPT_DISABLED:'1'}})).stdout.trim();}
   catch(e){throw new Error(path.basename(cmd)+' 执行失败 '+(e.stderr||e.message).slice(-600));}
 }
+function existingPlan(ctx,text,en){
+  const slug=ctx.slug,posts={},files=new Set();
+  const doc=split(text),url=postURL(doc,slug);
+  const add=(key,source,link)=>{
+    const parsed=split(source);
+    const images=[];
+    if(link){
+      check(!parsed.meta.translation_url || parsed.meta.translation_url===link,'现有双语链接不符合预期');
+      if(!parsed.meta.translation_url)source=source.replace(/^---\r?\n/,'---\ntranslation_url: '+link+'\n');
+    }
+    prose(parsed.body,s=>{
+      for(const m of s.matchAll(/\{%\s*asset_img\s+([\w.-]+\.(?:png|jpe?g|webp|gif))(?=\s)/gi)){
+        files.add(m[1]);images.push(m[1]);
+      }
+      return s;
+    });
+    posts[key]={text:source,url:postURL(parsed,key),images};
+  };
+  const pair=en!==null && !ctx.en && doc.meta.lang!=='en';
+  add(slug,text,pair?url.slice(0,-1)+'-en/':null);
+  if(pair){
+    const other=split(en);
+    check(other.meta.lang==='en' && postURL(other,slug)===url,'请核对英文稿日期与语言');
+    add(slug+'-en',en,url);
+    check(!posts[slug+'-en'].images.length,'英文稿请引用中文原图');
+    posts[slug+'-en'].images=[...files].filter(name=>en.includes(url+name));
+  }
+  return {slug,posts,files:[...files],existing:true};
+}
 async function stage(dir,plan,assets){
   const posts=join(dir,'source','_posts'), destination=join(posts,plan.slug);
   const paths=[];
@@ -117,16 +185,38 @@ async function stage(dir,plan,assets){
     await fs.writeFile(p,bytes,{flag:'wx'});
     paths.push(path.relative(dir,p));
   }
-  for(const [key,doc] of Object.entries(plan.posts))await write(join(posts,key+'.md'),doc.text);
-  if(plan.files.length)await fs.mkdir(destination);
-  for(const file of plan.files)await write(join(destination,file),assets.get(file));
+  if(plan.existing)check(await fs.realpath(posts)===posts,'拒绝链接目录');
+  for(const [key,doc] of Object.entries(plan.posts)){
+    const p=join(posts,key+'.md');
+    if(plan.existing){
+      const stat=await fs.lstat(p).catch(e=>{if(e.code!=='ENOENT')throw e;});
+      if(stat){
+        check(stat.isFile(),'拒绝覆盖链接');
+        check(postURL(split(await fs.readFile(p,'utf8')),key)===doc.url,'原文日期改变，已阻止永久链接变化');
+        await fs.unlink(p);
+      }else check(key!==plan.slug,'source 中找不到当前原稿');
+    }
+    await write(p,doc.text);
+  }
+  if(plan.files.length){
+    await fs.mkdir(destination,{recursive:!!plan.existing});
+    check(await fs.realpath(destination)===destination,'拒绝图片链接目录');
+  }
+  for(const file of plan.files){
+    const p=join(destination,file);
+    if(plan.existing && await fs.lstat(p).catch(()=>null)){
+      check((await fs.lstat(p)).isFile() && (await fs.readFile(p)).equals(assets.get(file)),'同名图片冲突 '+file);
+      continue;
+    }
+    await write(p,assets.get(file));
+  }
   return paths;
 }
 async function verify(dir,plan,assets){
   const pub=join(dir,'public');
-  for(const {url} of Object.values(plan.posts)){
+  for(const {url,images} of Object.values(plan.posts)){
     const html=await fs.readFile(join(pub,url,'index.html'),'utf8');
-    for(const name of plan.files){
+    for(const name of images||plan.files){
       const src=plan.posts[plan.slug].url+name;
       check([...html.matchAll(/<img\b[^>]*?\bsrc=["']([^"']+)["']/gi)].some(m=>m[1]===src),'页面缺图 '+url+name);
       check((await fs.readFile(join(pub,src))).equals(assets.get(name)),'编译后图片内容错误');
@@ -143,7 +233,7 @@ async function checkout(cfg,plan,assets,submit){
   const repo=cfg.repo;
   check(path.isAbsolute(repo),'请设置博客仓库绝对路径');
   const git=(...args)=>run(repo,cfg.git,args);
-  const tmp=await fs.mkdtemp(join(require('node:os').tmpdir(),'jack-studio-'));
+  const tmp=await fs.realpath(await fs.mkdtemp(join(require('node:os').tmpdir(),'jack-studio-')));
   const dir=join(tmp,'site');
   const modules=join(dir,'node_modules');
   let linked=false, added=false;
@@ -157,6 +247,12 @@ async function checkout(cfg,plan,assets,submit){
       check(/^(?:https:\/\/github\.com\/|git@github\.com:)wotchin\/wotchin\.github\.io(?:\.git)?$/.test(await git('remote','get-url','--push','origin')),'origin 不匹配');
       await git('fetch','origin','source');
     }
+    if(plan.existing && submit){
+      for(const key of Object.keys(plan.posts)){
+        const p='source/_posts/'+key+'.md';
+        check(!await git('diff','--name-only','HEAD','FETCH_HEAD','--',p),'远端原文与本地基线不一致，请同步后再提交');
+      }
+    }
     await git('worktree','add','--detach',dir,submit?'FETCH_HEAD':'source');
     added=true;
     const paths=await stage(dir,plan,assets);
@@ -168,6 +264,7 @@ async function checkout(cfg,plan,assets,submit){
       const work=(...args)=>run(dir,cfg.git,args);
       const branch='writing/'+plan.slug+'-'+stamp();
       await work('add','--',...paths);
+      check(await work('diff','--cached','--name-only'),'与远端文章相同，无需创建 PR');
       await work('commit','-m','Publish '+plan.slug,'--',...paths);
       await work('push','origin','HEAD:refs/heads/'+branch);
       try {
@@ -259,7 +356,7 @@ async function activeText(app,file){
   return open?open.editor.getValue():app.vault.read(file);
 }
 async function backup(app,file,text){
-  const dir='40-Writing/Backups/'+context(file).slug;
+  const dir=backupDir(file);
   await ensure(app.vault,dir);
   const p=dir+'/'+file.basename+'_'+stamp()+'.md';
   await app.vault.create(p,text);
@@ -299,6 +396,17 @@ class Settings extends PluginSettingTab {
       new Setting(el).setName(label).addText(t=>t.setValue(cfg[k]).onChange(async v=>{cfg[k]=v.trim();await this.plugin.saveData(cfg);}));
     }
     let password;
+    new Setting(el).setName('测试 AI 连接').setDesc('只发送测试字符串，不发送文章。保存密钥后再测试。')
+      .addButton(b=>b.setButtonText('测试连接').onClick(()=>this.plugin.guard(async()=>{
+        const target={...cfg};
+        const key=this.app.secretStorage.getSecret(keyName(target));
+        if(!await dialog(this.app,'测试连接',(el,btn)=>{
+          el.createEl('p',{text:target.url+' · '+target.model+(key?' · 已存密钥':' · 未存密钥')+'。将发出一次可能计费的请求。'});
+          btn('测试',true,true);
+        }))return;
+        await ask(target,key,'proof',{meta:{title:'Test'},body:'Hello.'});
+        new Notice('连接成功，已收到模型回复');
+      })));
     new Setting(el).setName('当前地址的 API Key').setDesc('本机免密服务留空即可。保存空值可清除已有值。')
       .addText(t=>{password=t.inputEl;password.type='password';})
       .addButton(b=>b.setButtonText('保存密钥').onClick(()=>{
@@ -315,8 +423,11 @@ class Studio extends Plugin {
     this.addCommand({id:'stop',name:'关闭本机预览',callback:()=>this.guard(()=>this.stopPreview())});
     this.addRibbonIcon('pen-line','新建 Jack Studio 文章',()=>this.guard(()=>this.create()));
     const bind=(menu,v)=>{
+      const ctx=context(v.file);
+      if(!ctx)return;
       for(const [id,label] of Object.entries(actions)){
-        if(context(v.file)?.en && ['translate','submit','preview'].includes(id))continue;
+        if(ctx.en && (id==='translate'||!ctx.published && ['submit','preview'].includes(id)))continue;
+        if(ctx.note && ['submit','preview'].includes(id))continue;
         menu.addItem(i=>i.setTitle(label).onClick(()=>this.guard(()=>this.action(id,v))));
       }
     };
@@ -326,6 +437,14 @@ class Studio extends Plugin {
       if(context(v.file))menu.addItem(i=>i.setTitle('Jack Studio').setIcon('pen-line').onClick(()=>this.menu(v)));
     }));
     this.bind=bind;
+    const status=this.addStatusBarItem();
+    status.setText('Jack Studio');
+    status.addClass('mod-clickable');
+    status.onclick=e=>{
+      const view=ws.getActiveViewOfType(MarkdownView);
+      if(context(view?.file))this.menu(view,e);
+      else this.guard(()=>this.create());
+    };
     const update=()=>{
       this.icon?.remove();
       const v=ws.getActiveViewOfType(MarkdownView);
@@ -336,7 +455,7 @@ class Studio extends Plugin {
     update();
     this.registerEvent(ws.on('editor-paste',(evt,ed,v)=>{
       const ctx=context(v.file);
-      if(!ctx||evt.defaultPrevented)return;
+      if(!ctx||ctx.note||ctx.published && (ctx.en||!/^[\w.-]+$/.test(ctx.slug))||evt.defaultPrevented)return;
       const files=Array.from(evt.clipboardData?.files||[]);
       if(!files.length || !files.every(f=>Object.hasOwn(imgTypes,f.type)))return;
       evt.preventDefault();
@@ -355,12 +474,12 @@ class Studio extends Plugin {
     else menu.showAtPosition({x:window.innerWidth/2,y:window.innerHeight/3});
   }
   async paste(ctx,files){
-    const vault=this.app.vault,dir=ctx.dir+'/assets',out=[];
+    const vault=this.app.vault,dir=ctx.dir+'/'+(ctx.published?ctx.slug:'assets'),out=[];
     await ensure(vault,dir);
     for(const f of files){
-      const name=nameFor(ctx.slug,f.type);
+      const name=nameFor(ctx.published?'figure':ctx.slug,f.type);
       await vault.createBinary(dir+'/'+name,await f.arrayBuffer());
-      out.push('![图片](assets/'+name+')');
+      out.push(ctx.published?'{% asset_img '+name+' "图片" %}':'![图片](assets/'+name+')');
     }
     return out.join('\n');
   }
@@ -394,11 +513,11 @@ class Studio extends Plugin {
   onunload(){this.icon?.remove();this.stopPreview().catch(console.error);}
   async action(id,view){
     const file=view.file,ctx=context(file);
-    check(ctx,'请打开 40-Writing/Drafts/<slug>/article.md 或 article-en.md');
+    check(ctx,'请打开一篇 Markdown 正文，备份目录只供恢复');
     const app=this.app,v=app.vault,cfg={...this.cfg},text=view.editor.getValue();
     const original={path:file.path,text};
     if(id==='restore'){
-      const dir='40-Writing/Backups/'+ctx.slug;
+      const dir=backupDir(file);
       const list=v.getMarkdownFiles().filter(x=>x.parent.path===dir && x.basename.startsWith(file.basename+'_')).sort((a,b)=>b.stat.ctime-a.stat.ctime);
       check(list.length,'还没有备份');
       const pick=await dialog(app,'选择快照',(el,btn)=>{
@@ -411,16 +530,19 @@ class Studio extends Plugin {
       if(await compare(app,'恢复前对照',text,next))await apply(app,view,original,file.path,text,next);
       return;
     }
-    const doc=split(text);
-    const enPath=ctx.dir+'/article-en.md';
+    const doc=documentFor(text,ctx);
+    const local=ctx.note||ctx.published;
+    const extract=local?protectedRefs:refs;
+    const enPath=local?file.path.slice(0,-3)+'-en.md':ctx.dir+'/article-en.md';
     const enFile=v.getAbstractFileByPath(enPath);
     const en=enFile?await activeText(app,enFile):null;
     if(id==='preview'||id==='submit'){
-      check(!ctx.en,'请从中文稿启动');
-      const plan=buildArticle(ctx.slug,text,en);
+      check(!ctx.note,'普通笔记可审稿和编辑，发布请先新建博客稿件');
+      check(ctx.published||!ctx.en,'请从中文稿启动');
+      const plan=ctx.published?existingPlan(ctx,text,en):buildArticle(ctx.slug,text,en);
       const submit=id==='submit';
       if(!await dialog(app,actions[id],(el,btn)=>{
-        el.createEl('p',{text:submit?'将公开推送下列新文章和所列图片到 '+repoName+' 的独立分支，并向 source 提 PR。标题、正文、标签、图片原始字节及其元数据均可能公开。请先检查隐私。':'使用本地 source 构建临时站点，预览可通过本机地址访问。'});
+        el.createEl('p',{text:submit?'将公开推送下列文章及图片到 '+repoName+' 的独立分支，并向 source 提 PR。已发布稿件会保留原始属性，请先检查隐私和配对译文。':'使用本地 source 构建临时站点，预览可通过本机地址访问。'});
         el.createEl('pre',{text:[...Object.keys(plan.posts).map(x=>x+'.md'),...plan.files].join('\n')});
         btn(submit?'推送并创建 PR':'开始预览',true,true);
       }))return;
@@ -428,7 +550,10 @@ class Studio extends Plugin {
       const base=await fs.realpath(join(adapter.getBasePath(),ctx.dir));
       check(base===join(await fs.realpath(adapter.getBasePath()),ctx.dir),'拒绝链接目录');
       const assets=new Map();
-      for(const name of plan.files)assets.set(name,await readAsset(base,name));
+      if(ctx.published){
+        check(path.isAbsolute(cfg.repo) && await fs.realpath(join(cfg.repo,'source','_posts'))===base,'请将博客仓库路径设置为当前文章所属的仓库根目录');
+      }
+      for(const name of plan.files)assets.set(name,await readAsset(base,name,ctx.published?ctx.slug:'assets'));
       check(view.file?.path===original.path && view.editor.getValue()===text && v.getAbstractFileByPath(enPath)===enFile && (!enFile||await activeText(app,enFile)===en),'稿件已变化');
       new Notice('正在构建 Hexo…');
       const result=await checkout(cfg,plan,assets,submit);
@@ -440,8 +565,8 @@ class Studio extends Plugin {
       window.open('http://127.0.0.1:'+server.address().port+plan.posts[ctx.slug].url);
       return;
     }
-    check(!ctx.en||id!=='translate','请从中文稿翻译');
-    refs(doc.body);
+    check(id!=='translate'||!ctx.en && doc.meta.lang!=='en','请从中文稿翻译');
+    extract(doc.body);
     check(cfg.model,'请先设置 AI 模型 ID');
     if(!await dialog(app,actions[id],(el,btn)=>{
       el.createEl('p',{text:'发送当前稿件标题和正文（含链接和代码）到 '+cfg.url+' · '+cfg.model+'。不上传图片或其他笔记。'});
@@ -466,13 +591,14 @@ class Studio extends Plugin {
     if(id==='translate'){
       const [title,...rest]=response.split('\n');
       const body=rest.join('\n').trim();
-      validateChange(doc.body,body);
+      validateChange(doc.body,body,extract);
       check(title.trim() && title.length<300 && title!=='---','英文标题格式错误');
       previous=en;target=enPath;
-      next=format({title,slug:ctx.slug+'-en',lang:'en',date:doc.meta.date,tags:doc.meta.tags||[],source_hash:hash(text)},body);
+      if(ctx.note)check(en===null,'同名英文笔记已存在，请先重命名保护原文');
+      next=local?translated(ctx,doc,title,body,en):format({title,slug:ctx.slug+'-en',lang:'en',date:doc.meta.date,tags:doc.meta.tags||[],source_hash:hash(text)},body);
     }else{
-      validateChange(doc.body,response);
-      next=doc.head+'\n'+response+'\n';
+      validateChange(doc.body,response,extract);
+      next=doc.head+(doc.head?'\n':'')+response+'\n';
     }
     if(next.trim()===previous?.trim())return new Notice('没有变更');
     if(await compare(app,actions[id],previous??text,next)){

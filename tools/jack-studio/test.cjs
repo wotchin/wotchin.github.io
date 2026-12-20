@@ -10,7 +10,44 @@ const source=require('node:fs').readFileSync(path.join(__dirname,'main.js'),'utf
 let reply;
 const obsidian={Plugin:class{},PluginSettingTab:class{},parseYaml:yaml.load,stringifyYaml:yaml.dump,requestUrl:async()=>reply};
 const api={};
-vm.compileFunction(source+'\nObject.assign(api,{Studio,format,buildArticle,hash,validateChange,readAsset,checkout,apply,serve,ask});',['require','module','api'])(id=>id==='obsidian'?obsidian:require(id),{},api);
+vm.compileFunction(source+'\nObject.assign(api,{Studio,format,buildArticle,hash,validateChange,readAsset,checkout,apply,serve,ask,context,documentFor,translated,existingPlan,protectedRefs});',['require','module','api'])(id=>id==='obsidian'?obsidian:require(id),{},api);
+test('normal notes, source Vault, backups and protected images',()=>{
+  const note=api.context({path:'research/rough.md'});
+  assert.equal(api.documentFor('plain',note).body,'plain');
+  assert.ok(api.context({path:'_posts/weft-whitepaper.zh.md'}).published);
+  assert.equal(api.context({path:'40-Writing/Backups/old/article.md'}),null);
+  assert.throws(()=>api.validateChange('{% asset_img a.png "image" %}','removed',api.protectedRefs));
+});
+test('Weft editor command reaches model configuration without draft path errors',async()=>{
+  const file={path:'source/_posts/weft-whitepaper.zh.md'};
+  const text=await fs.readFile(file.path,'utf8');
+  const plugin=new api.Studio();
+  plugin.cfg={model:''};
+  plugin.app={vault:{getAbstractFileByPath:()=>null}};
+  await assert.rejects(plugin.action('review',{file,editor:{getValue:()=>text}}),/模型 ID/);
+});
+for(const slug of ['weft-whitepaper.zh','large-scale-data-processing']){
+  test('published post with existing paths: '+slug,async t=>{
+    const repo=path.resolve(process.env.JACK_TEST_REPO||'.');
+    const file={path:'source/_posts/'+slug+'.md'};
+    const ctx=api.context(file);
+    assert.equal(ctx.slug,slug);
+    const text=await fs.readFile(path.join(repo,file.path),'utf8');
+    const doc=api.documentFor(text,ctx);
+    api.validateChange(doc.body,doc.body,api.protectedRefs);
+    const en=slug.endsWith('.zh')?api.translated(ctx,doc,'Weft',doc.body,null):await fs.readFile(path.join(repo,'source/_posts/'+slug+'-en.md'),'utf8');
+    const plan=api.existingPlan(ctx,text+'\n\nJackFixture123\n',en);
+    if(slug.endsWith('.zh'))assert.equal(plan.posts[slug].url,'/2026/08/07/weft-whitepaper.zh/');
+    else assert.equal(plan.files.length,3);
+    const assets=new Map();
+    for(const name of plan.files)assets.set(name,await api.readAsset(path.join(repo,'source/_posts'),name,slug));
+    const result=await api.checkout({repo,node:process.execPath,git:'git'},plan,assets,false);
+    t.after(result.clean);
+    const html=await fs.readFile(path.join(result.folder,plan.posts[slug].url,'index.html'),'utf8');
+    assert.ok(html.includes('JackFixture123'));
+    assert.equal(await fs.readFile(path.join(repo,file.path),'utf8'),text);
+  });
+}
 const slug='jack-image-test';
 const meta={date:'2026-12-20',title:'测试',slug,lang:'zh-CN',tags:['ai-infra']};
 const body='![图一](assets/a.png)';
