@@ -2,7 +2,7 @@
 
 function languageOf(post) {
   const declared = String(post.lang || post.language || '').toLowerCase();
-  if (declared.startsWith('zh')) return 'zh';
+  if (declared === 'cn' || declared.startsWith('zh')) return 'zh';
   if (declared.startsWith('en')) return 'en';
 
   const categories = post.categories && post.categories.toArray ? post.categories.toArray() : [];
@@ -14,6 +14,11 @@ function languageOf(post) {
 
   return 'en';
 }
+
+hexo.extend.helper.register('studioLanguage', function (page) {
+  if (page.lang_filter) return page.lang_filter;
+  return (page.path || '').startsWith('zh/') ? 'zh' : languageOf(page);
+});
 
 hexo.extend.generator.register('language_pages', function languagePages(locals) {
   const zhPosts = locals.posts.sort('-date').toArray().filter(post => languageOf(post) === 'zh');

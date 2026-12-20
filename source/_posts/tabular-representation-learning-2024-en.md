@@ -1,5 +1,6 @@
 ---
 title: "Tabular Representation Learning (TRL): 2024 Review and Outlook"
+short_title: "Tabular Learning in 2024"
 description: "A technical review of tabular representation learning in 2024, covering deep tabular models, graph-based methods, LLM-based approaches, diffusion models, benchmarks, and future directions."
 category: English
 date: 2024-12-30

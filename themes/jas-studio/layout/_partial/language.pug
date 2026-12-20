@@ -1,0 +1,27 @@
+//- Resolve the root before styles load. Deep links always keep their language.
+script.
+  (() => {
+    const key = 'jas-language';
+    if (location.pathname === '/') {
+      const url = new URL(location.href);
+      let lang;
+      try { lang = localStorage.getItem(key); } catch {}
+      if (url.searchParams.get('jas-lang') === 'en') {
+        url.searchParams.delete('jas-lang');
+        history.replaceState(history.state, '', url);
+      } else if (lang === 'zh' || (lang !== 'en' && /^zh(-|$)/i.test(navigator.language))) {
+        location.replace('/zh/' + location.search + location.hash);
+        return;
+      }
+    }
+    document.addEventListener('click', event => {
+      const link = event.target.closest('.language-switch a[data-language]');
+      if (!link || event.defaultPrevented) return;
+      try {
+        localStorage.setItem(key, link.dataset.language);
+      } catch {
+        // A one-time override lets a Chinese browser open English without storage.
+        if (link.pathname === '/' && link.dataset.language === 'en') link.search = '?jas-lang=en';
+      }
+    });
+  })();

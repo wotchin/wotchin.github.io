@@ -1,5 +1,6 @@
 ---
 title: 表格数据表示学习(TRL)：2024年现状与展望
+short_title: "表格表示学习年度回顾"
 category: Chinese
 date: 2024-12-30
 updated: 2026-06-22

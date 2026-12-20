@@ -102,29 +102,50 @@ post_content_length: 180 ## Set the length of the post summary displayed on home
 icp: ## China mainland only, show icp info on the bottom.
 
 home:
-  eyebrow: Independent technical writing
-  intro: I write about AI systems, databases, and infrastructure software with an engineering-first lens.
-  focus:
-    - AI infrastructure
-    - Database systems
-    - Data platforms
-    - Engineering strategy
-  primary_action:
-    label: Read the essays
-    url: /archives/
-  secondary_action:
-    label: Collaboration
-    url: /about/#contact
-  topics:
-    - title: Database Systems
-      desc: Query processing, concurrency control, storage engines, and emerging hardware.
-      url: /tags/database/
-    - title: AI Infrastructure
-      desc: Data pipelines, representation learning, retrieval, and production AI systems.
-      url: /tags/tabular-representation-learning/
-    - title: Systems Engineering
-      desc: Operating systems, IO, reliability, and practical architecture trade-offs.
-      url: /tags/operation-system/
+  en:
+    eyebrow: Independent technical writing
+    heading: Data systems for AI
+    intro: I write about database engines, distributed storage and how AI systems move and reuse data.
+    read: Read the essays
+    contact: Collaboration
+    latest: Latest writing
+    all: All essays
+    recent: Recent
+    tags: Tags
+    search: Search
+    topics:
+      - title: Database Systems
+        desc: Query execution, concurrency and storage engines.
+        tag: database
+      - title: AI Infrastructure
+        desc: Retrieval, representation learning and inference.
+        tag: tabular-representation-learning
+      - title: Systems Engineering
+        desc: Linux I/O, performance and reliability.
+        tag: operation-system
+  zh:
+    eyebrow: 独立技术写作
+    heading: 面向 AI 的数据系统
+    intro: 我关注数据库内核、分布式存储，以及 AI 系统如何搬运和复用数据。
+    read: 阅读文章
+    contact: 交流合作
+    latest: 最新文章
+    all: 全部文章
+    recent: 近期更新
+    tags: 标签
+    search: 搜索文章
+    bio: 关注 AI 基础设施、数据库与系统工程。
+    menu: {home: 首页, writing: 文章, topics: 主题, projects: 项目, about: 关于, contact: 联系}
+    topics:
+      - title: 数据库系统
+        desc: 查询执行、并发控制与存储引擎。
+        tag: database
+      - title: AI 基础设施
+        desc: 检索、表示学习与大模型推理。
+        tag: ai-infra
+      - title: 系统工程
+        desc: Linux I/O、性能优化与可靠性。
+        tag: operation-system
 
 menu:
   - page: home
@@ -149,8 +170,8 @@ menu:
 widgets: ## Seven widgets in sidebar provided: search, info, category, tag, recent_posts, recent_comments and links.
   - search
   - info
-  - tag
   - recent_posts
+  - tag
   - links
 
 info:
@@ -199,4 +220,4 @@ js: js
 css: css
 
 # Theme version
-version: 1.0.1
+version: 1.1.0

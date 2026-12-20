@@ -1,0 +1,17 @@
+svg.home-layers(viewBox='0 0 264 198' aria-hidden='true' focusable='false')
+  defs
+    pattern#dots(width='12' height='12' patternUnits='userSpaceOnUse')
+      circle(cx='1' cy='1' r='1' fill='#a8c6df')
+    g#plane(stroke-linejoin='round')
+      path(d='M-80 0L0 38L80 0V7L0 45L-80 7Z' fill='currentColor')
+      path(d='M-80 0L0 -38L80 0L0 38Z' fill='#f8fcff')
+      path(d='M-40 -19L40 19M-40 19L40 -19M-60 -9.5L20 28.5M-20 -28.5L60 9.5M60 -9.5L-20 28.5M20 -28.5L-60 9.5' opacity='.25')
+  rect(width='264' height='198' fill='url(#dots)' opacity='.6')
+  g(stroke='currentColor' stroke-width='1.4' fill='none')
+    use(href='#plane' x='132' y='133' color='#224e80')
+    use(href='#plane' x='132' y='95' color='#078586')
+    use(href='#plane' x='132' y='57' color='#166ac4')
+    path(d='M92 57L132 38L172 57L132 76Z' fill='#c6e0fa')
+    path(d='M52 57H22V101M212 95H242V52M132 76V137' stroke-dasharray='3 3')
+  each point in [[22,101],[242,52],[132,76],[132,137],[92,57],[172,57]]
+    circle(cx=point[0] cy=point[1] r='4' fill='#0b5cad' stroke='white')

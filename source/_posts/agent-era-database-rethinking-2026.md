@@ -1,5 +1,6 @@
 ---
 title: "Agent时代，数据库社区真的定义了“新问题”吗？"
+short_title: "Agent 时代的数据库新问题"
 description: "针对当前某些技术社区对AI Agent带来冲击的再思考"
 category: Chinese
 date: 2026-08-07

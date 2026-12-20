@@ -1,5 +1,6 @@
 ---
 title: shadox：Agent-Native 的 Rootless 进程沙箱
+short_title: "shadox：Agent 进程沙箱"
 description: 介绍 shadox 的设计动机、架构、Rootless 安全能力、JSONL trace、effective policy、diagnostic hints，以及为什么它更像 agent 的执行飞行记录仪而不是 Docker 竞品。
 category: Chinese
 date: 2026-06-22
