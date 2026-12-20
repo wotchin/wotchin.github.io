@@ -2,24 +2,29 @@
   const outline = document.querySelector('.reading-outline');
   if (!outline) return;
 
-  const narrow = matchMedia('(max-width: 1000px)');
-  const adapt = () => { outline.open = !narrow.matches; };
-  adapt();
-  narrow.addEventListener('change', adapt);
-
+  const summary = outline.querySelector('summary');
   const nav = outline.querySelector('nav');
   const sections = Array.from(nav.querySelectorAll('a'), link => ({
     link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1)))
   })).filter(item => item.heading);
   nav.addEventListener('click', event => {
-    if (narrow.matches && event.target.closest('a')) outline.open = false;
+    if (event.target.closest('a')) outline.open = false;
+  });
+  document.addEventListener('click', event => {
+    if (!outline.contains(event.target)) outline.open = false;
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key === 'Escape' && outline.open) {
+      outline.open = false;
+      summary.focus({preventScroll: true});
+    }
   });
 
   let current;
   let pending = false;
   function update() {
     pending = false;
-    if (!outline.open) return;
+    if (!outline.open || !sections.length) return;
     let active = sections[0];
     for (const item of sections) {
       if (item.heading.getBoundingClientRect().top > 100) break;

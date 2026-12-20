@@ -26,8 +26,10 @@ block content
         if theme.wordcount == true
           include _partial/wordcount.pug
     if outline
-      details.reading-outline(open=true)
-        summary= zh ? '本文目录' : 'Contents'
+      details.reading-outline
+        summary
+          i.fa.fa-list-ul(aria-hidden='true')
+          = zh ? '目录' : 'Contents'
         nav(aria-label=zh ? '本文目录' : 'Contents')
           != outline
     .reading-body

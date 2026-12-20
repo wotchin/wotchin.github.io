@@ -48,3 +48,6 @@ if page.mathjax2
 script(type='text/javascript', src=url_for(theme.js) + '/codeblock-resizer.js' + '?v=' + theme.version)
 script(type='text/javascript', src=url_for(theme.js) + '/smartresize.js' + '?v=' + theme.version)
 script(type='text/javascript', src=url_for(theme.js) + '/toc-toggle.js' + '?v=' + theme.version)
+if is_post() && page.content.includes('class="mermaid-source"')
+  script(defer src=url_for('js/vendor/mermaid.min.js') + '?v=' + theme.version)
+  script(defer src=url_for('js/diagrams.js') + '?v=' + theme.version)
