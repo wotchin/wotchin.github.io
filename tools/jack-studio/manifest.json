@@ -1,7 +1,7 @@
 {
   "id": "jack-studio",
   "name": "Jack Studio",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "minAppVersion": "1.11.4",
   "description": "Write bilingual articles, review edits and preview a Hexo build from a private vault.",
   "author": "Jack's AI Studio",

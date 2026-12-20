@@ -5,3 +5,6 @@ db.json
 node_modules/
 public/
 .deploy*/
+.obsidian/
+40-Writing/
+_jack-studio/
