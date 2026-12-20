@@ -1,5 +1,6 @@
 ---
 title: Driving Database Innovation with GPU Acceleration
+short_title: "GPU Acceleration for Databases"
 description: Why GPUs matter for modern database systems, where they fit today, and what still makes GPU-accelerated data management hard.
 category: English
 date: 2025-03-31

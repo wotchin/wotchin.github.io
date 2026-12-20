@@ -1,5 +1,6 @@
 ---
 title: "Understanding Availability Metrics and Their Mathematical Foundations"
+short_title: "The Math of Availability"
 description: "A systematic explanation of availability, reliability, Success Ratio, Incident Ratio, MTTF/MTTR, Error Budget, SLA/SLO/SLI, Uptime/Downtime, and User-Uptime."
 category: English
 date: 2023-04-17

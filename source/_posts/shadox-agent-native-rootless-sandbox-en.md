@@ -1,5 +1,6 @@
 ---
 title: "shadox: An Agent-Native Rootless Process Sandbox"
+short_title: "shadox: A Sandbox for Agents"
 description: "Introducing shadox: a lightweight rootless process sandbox for Linux that turns agent command execution into an explainable event stream with JSONL traces, effective policies, and diagnostic hints."
 category: English
 date: 2026-06-22
