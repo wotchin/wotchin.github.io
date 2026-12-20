@@ -5,7 +5,7 @@ description: Maintain and extend the Jack's AI Studio Hexo blog. Use when editin
 
 # Jack's AI Studio Blog
 
-Use this skill for work in the Hexo blog repository for **Jack's AI Studio**. Treat the site as a professional, international, consulting-ready technical blog focused on AI systems, data infrastructure, database systems, agent infrastructure, and systems engineering.
+Use this skill for work in the Hexo blog repository for **Jack's AI Studio**. Treat the site as a bilingual engineering notebook focused on AI systems, data infrastructure, database systems, agent infrastructure, and systems engineering.
 
 For detailed rules and common pitfalls, read [references/blog-rules.md](references/blog-rules.md) before substantial edits.
 
@@ -37,14 +37,15 @@ English translations should read like natural English technical writing, not lit
 
 ## Content Standards
 
-When expanding or rewriting posts:
+中文以《软件学报》《计算机学报》研究论文的论证严谨性为参照，保留工程师写个人博客时的判断、疑问和幽默。英文沿用同一证据标准，按英语习惯组织段落。不要照搬期刊的摘要、关键词、章节或被动语态。
 
-- Add depth from the perspective of a data/AI infrastructure practitioner.
-- Prefer systems thinking: trade-offs, failure modes, operational implications, architecture boundaries, and production constraints.
-- Keep claims calibrated. Avoid overclaiming and avoid marketing language.
-- Preserve useful existing diagrams and images.
-- Keep code snippets realistic and technically valid.
-- Keep Chinese posts readable in Chinese while preserving important English technical terms.
+1. 先读原稿。用一句话在草稿外写下作者想弄清的问题，标出值得保留的原话、例子和有争议的判断。校订时只改影响理解或准确性的地方。若改变立场或大幅删节，交稿时说明。
+2. 按论点决定取舍。只在读者无法复核推论时补必要的定义、前提、证据或反例。区别论文结果、实现行为、假设场景和作者推断。核对原始出处及适用范围，缺证据时收窄结论或明确留疑。禁止杜撰亲历、对话、实验和引文。
+3. 让作者出场。写清楚作者在哪一步不同意常见解释，依据是什么，什么情形下愿意改判。保留自然的自嘲或行话，笑点删去后论证仍须成立。不要定额安排第一人称、金句或玩笑。
+4. 以自然段为基本单位。同一推理中的条件、动作与后果尽量连写，话题或观察角度变了再分段。少用连续设问、对仗和反复转折。避免逐句换行、用小标题代替衔接、用加粗指挥阅读。短句可用，勿按字数机械拼接。
+5. 默认用朴素文本。比较多项同维数据才考虑表格，有顺序的操作可用列表。图应说明文字难交代的关系。代码保留可核查的实现细节，LaTeX 留给需要精确定义或推导的式子。概念并列、因果关系和普通数量直接写进句子。
+
+交稿前依据 [复读与校验](references/blog-rules.md#editorial-review) 检查正文。以上是编辑判断，不要把检查项排成文章提纲。
 
 ## Image Rules
 
