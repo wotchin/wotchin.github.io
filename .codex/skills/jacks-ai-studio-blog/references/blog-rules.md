@@ -6,7 +6,7 @@ This repository is a Hexo blog for **Jack's AI Studio** at `blog.thejackstudio.c
 
 Position the site as:
 
-- Professional, international, and consulting-ready.
+- Independent technical writing for Chinese and English readers.
 - Written by a practitioner who understands AI systems, database systems, data platforms, agent infrastructure, reliability, operating systems, and production engineering.
 - More like a technical studio notebook than a personal diary or generic content site.
 
@@ -201,24 +201,24 @@ PowerShell encoding:
 Get-Content file.md -Raw -Encoding UTF8
 ```
 
-## Content Expansion Checklist
+## Editorial Review
 
-When improving an older/simple article:
+先看稿件的用途。观点文章允许悬而未决，工程记录应保留复现所需的条件，综述要说明材料的选择范围。旧稿不必为了显得全面而补齐相关领域。譬如讨论库存扣减时，只要一个并发时序能解释超卖，就不必从隔离级别讲到分布式事务。
 
-- Identify the original useful core; preserve it if possible.
-- Add the underlying model or theory, not just more examples.
-- Add production trade-offs and failure modes.
-- Add concrete SQL, shell, Rust, or system examples when relevant.
-- Preserve original diagrams if they still help.
-- Add references when the post depends on specific external facts or named papers.
-- Keep the conclusion opinionated but measured.
+### 试读示例
 
-Examples:
+原稿若写成“请求超时了。订单失败了吗？未必。真正的问题是状态的不确定性。”，读者仍不知道接下来怎么办。
 
-- Database locking articles should connect business invariants, MVCC, isolation levels, lock scope, retry behavior, and operational risks.
-- Data processing articles should connect ACID, CAP, BASE, PACELC, MapReduce, Spark, lakehouse, streaming, HTAP, governance, and AI-era data infrastructure.
-- Linux IO articles should explain both API behavior and kernel-level mechanisms such as wait queues, callbacks, and ready lists.
-- SRE/availability articles should connect metrics to user experience, observability, mathematical aggregation, and operational governance.
+可以写成“假设订票服务已经提交订单，返回结果时连接断了。客户端只看见超时，此时换一个请求号重试，服务端可能把它当作第二笔订单。我会先查清接口用哪个字段去重，以及这个字段能保留多久。”
+
+英文可写为 “The booking service may have committed the order before the connection dropped. If it deduplicates by request ID, a retry with a fresh ID can create a second booking.” 例句展示的是如何补足条件，不要把句式或例子复制到其他文章。
+
+### 复读
+
+- 暂时去掉标题、粗体、引语框和独立公式。相邻两段靠什么接起来？若都在重申同一判断，留下证据最充分的一处。若读不出关联，补上缺失的推理。
+- 换一个系统名，整段仍然适用吗？检查是否遗漏了具体负载、接口语义或约束。出现性能数字时核对基线、单位、环境和来源。引用紧跟它实际支持的陈述，尤其注意引用结束后作者自己的推论。
+- 对照原稿复核作者立场、关键反例和有个人特色的措辞。若参考稿就是待改稿，保留其观察角度，独立检查其修辞与排版。翻译时保留判断的强弱，不强行对齐句子。
+- 检查生成页中的段落、目录、引用、图和代码。删掉最后一个公式时检查数学渲染开关。汇报试改时给一处前后对照并说明取舍，篇幅和格式计数只供诊断。
 
 ## Build and Verification Commands
 
